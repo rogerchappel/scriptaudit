@@ -5,6 +5,15 @@ const release = await readFile(".github/workflows/release.yml", "utf8");
 const dryRun = await readFile(".github/workflows/release-dry-run.yml", "utf8");
 const trustedPublishingNpmVersion = "11.5.1";
 
+function assertVersionTagTrigger(workflow) {
+  const trigger = workflow.match(/^on:\s*\n([\s\S]*?)(?=^\S|\Z)/m)?.[1];
+  assert.ok(trigger, "release workflow must declare a trigger");
+  assert.match(trigger, /^  push:\s*\n    tags:\s*\n      - ['"]v\*\.\*\.\*['"]\s*$/m,
+    "release workflow must run only for version tags");
+  assert.doesNotMatch(trigger, /^\s+(?:branches|pull_request|workflow_dispatch|schedule):/m,
+    "release workflow must not declare non-version triggers");
+}
+
 function assertTrustedPublishingNpm(workflow, name) {
   const prepareIndex = workflow.indexOf("- name: Prepare trusted publishing npm");
   const installIndex = workflow.indexOf("- name: Install dependencies");
@@ -22,6 +31,7 @@ function assertSinglePack(workflow, name) {
   assert.match(workflow, /echo "path=\$package_path" >> "\$GITHUB_OUTPUT"/);
 }
 
+assertVersionTagTrigger(release);
 assertSinglePack(release, "release workflow");
 assertSinglePack(dryRun, "release dry-run workflow");
 assertTrustedPublishingNpm(release, "release workflow");
