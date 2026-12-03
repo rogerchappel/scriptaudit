@@ -88,6 +88,20 @@ test("joins shell continuations and recognizes environment assignments", async (
   assert.equal(commands.has("rm \\"), false);
 });
 
+test("does not continue a shell command across a closing fence", async () => {
+  const os = await import("node:os");
+  const fs = await import("node:fs/promises");
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "scriptaudit-fence-"));
+  try {
+    await fs.writeFile(path.join(root, "README.md"), ["```sh", "npm test \\\\", "```", "npm publish", ""].join("\n"));
+    const report = await scanProject({ root });
+    assert.ok(!report.commands.some((command) => command.command.includes("npm test npm publish")));
+    assert.ok(report.commands.some((command) => command.command === "npm publish"));
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});
+
 test("scans only executable Taskfile commands", async () => {
   const report = await scanProject({ root: fixture("taskfile-metadata") });
   const taskCommands = report.commands.filter((command) => command.kind === "taskfile");
