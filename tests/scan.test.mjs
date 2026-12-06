@@ -59,6 +59,25 @@ test("excludes workspace declarations containing shell syntax", async () => {
   ]);
 });
 
+test("reports unsafe pnpm workspace declarations without generating commands", async () => {
+  const root = fixture("monorepo");
+  const workspaceFile = path.join(root, "pnpm-workspace.yaml");
+  const { readFile, writeFile } = await import("node:fs/promises");
+  const original = await readFile(workspaceFile, "utf8");
+  try {
+    await writeFile(workspaceFile, 'packages:\n  - "packages/*"\n  - "$(touch nope)"\n');
+    const report = await scanProject({ root });
+    assert.deepEqual(report.diagnostics, [
+      "pnpm-workspace.yaml: excluded unsafe package declaration at packages[1]."
+    ]);
+    assert.ok(report.commands.some((command) => command.workspace === "packages/*"));
+    assert.ok(!report.commands.some((command) => command.command.includes("touch nope")));
+    assert.ok(!report.recommendedSequence.some((step) => step.command.includes("touch nope")));
+  } finally {
+    await writeFile(workspaceFile, original);
+  }
+});
+
 test("scans nested markdown docs", async () => {
   const report = await scanProject({ root: fixture("docs-only") });
   assert.ok(report.commands.some((command) => command.location.file === "docs/runbook.md"));

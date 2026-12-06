@@ -26,6 +26,9 @@ export function renderMarkdown(report: AuditReport): string {
     });
   }
 
+  if (report.diagnostics?.length) {
+    lines.push("", "## Diagnostics", "", ...report.diagnostics.map((item) => `- ${item}`));
+  }
   lines.push("", "## Commands", "");
   for (const command of report.commands) {
     lines.push(...renderCommand(command), "");

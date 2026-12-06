@@ -1,7 +1,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { loadConfig } from "../config.js";
-import { discoverCommands } from "../discover/index.js";
+import { discoverCommandsWithDiagnostics } from "../discover/index.js";
 import { classifyCommand } from "./classify.js";
 import { recommendSequence } from "./recommend.js";
 import type { AuditReport, AuditSummary, ScanOptions } from "../types.js";
@@ -10,8 +10,8 @@ export async function scanProject(options: ScanOptions): Promise<AuditReport> {
   const root = path.resolve(options.root);
   await validateRoot(root);
   const config = await loadConfig(root, options.configPath);
-  const sources = await discoverCommands(root);
-  const commands = sources.map((source) => classifyCommand(source, config));
+  const discovery = await discoverCommandsWithDiagnostics(root);
+  const commands = discovery.sources.map((source) => classifyCommand(source, config));
   const summary = summarize(commands);
 
   return {
@@ -19,7 +19,8 @@ export async function scanProject(options: ScanOptions): Promise<AuditReport> {
     generatedAt: "deterministic",
     summary,
     commands,
-    recommendedSequence: recommendSequence(commands)
+    recommendedSequence: recommendSequence(commands),
+    diagnostics: discovery.diagnostics
   };
 }
 

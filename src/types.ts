@@ -59,6 +59,7 @@ export interface AuditReport {
   summary: AuditSummary;
   commands: CommandFinding[];
   recommendedSequence: VerificationStep[];
+  diagnostics: string[];
 }
 
 export interface ConfigRule {
