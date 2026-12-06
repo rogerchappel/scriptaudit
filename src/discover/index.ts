@@ -5,16 +5,27 @@ import { discoverTaskFiles } from "./taskfiles.js";
 import { discoverWorkspaceHints } from "./workspace.js";
 import type { CommandSource } from "../types.js";
 
+export interface DiscoveryResult {
+  sources: CommandSource[];
+  diagnostics: string[];
+}
+
 export async function discoverCommands(root: string): Promise<CommandSource[]> {
-  const groups = await Promise.all([
+  return (await discoverCommandsWithDiagnostics(root)).sources;
+}
+
+export async function discoverCommandsWithDiagnostics(root: string): Promise<DiscoveryResult> {
+  const [packages, make, markdown, tasks, workspace] = await Promise.all([
     discoverPackageScripts(root),
     discoverMakeTargets(root),
     discoverMarkdownCommands(root),
     discoverTaskFiles(root),
     discoverWorkspaceHints(root)
   ]);
-
-  return groups
-    .flat()
-    .sort((left, right) => left.id.localeCompare(right.id));
+  return {
+    sources: [packages, make, markdown, tasks, workspace.sources]
+      .flat()
+      .sort((left, right) => left.id.localeCompare(right.id)),
+    diagnostics: workspace.diagnostics
+  };
 }
