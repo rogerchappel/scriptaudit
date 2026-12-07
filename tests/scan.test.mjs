@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { scanProject } from "../dist/index.js";
 
@@ -60,12 +62,13 @@ test("excludes workspace declarations containing shell syntax", async () => {
 });
 
 test("reports unsafe pnpm workspace declarations without generating commands", async () => {
-  const root = fixture("monorepo");
-  const workspaceFile = path.join(root, "pnpm-workspace.yaml");
-  const { readFile, writeFile } = await import("node:fs/promises");
-  const original = await readFile(workspaceFile, "utf8");
+  const temporaryRoot = await mkdtemp(path.join(os.tmpdir(), "scriptaudit-unsafe-"));
+  const root = path.join(temporaryRoot, "fixture");
+  const originalPath = path.join(fixture("monorepo"), "pnpm-workspace.yaml");
+  const copiedPath = path.join(root, "pnpm-workspace.yaml");
   try {
-    await writeFile(workspaceFile, 'packages:\n  - "packages/*"\n  - "$(touch nope)"\n');
+    await cp(fixture("monorepo"), root, { recursive: true });
+    await writeFile(copiedPath, 'packages:\n  - "packages/*"\n  - "$(touch nope)"\n');
     const report = await scanProject({ root });
     assert.deepEqual(report.diagnostics, [
       "pnpm-workspace.yaml: excluded unsafe package declaration at packages[1]."
@@ -73,8 +76,9 @@ test("reports unsafe pnpm workspace declarations without generating commands", a
     assert.ok(report.commands.some((command) => command.workspace === "packages/*"));
     assert.ok(!report.commands.some((command) => command.command.includes("touch nope")));
     assert.ok(!report.recommendedSequence.some((step) => step.command.includes("touch nope")));
+    assert.equal(await readFile(originalPath, "utf8"), await readFile(path.join(fixture("monorepo"), "pnpm-workspace.yaml"), "utf8"));
   } finally {
-    await writeFile(workspaceFile, original);
+    await rm(temporaryRoot, { recursive: true, force: true });
   }
 });
 
