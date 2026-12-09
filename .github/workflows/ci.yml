@@ -76,6 +76,6 @@ jobs:
           npm run build --if-present
           npm run smoke --if-present
           npm run release:check --if-present
-          npm run package:smoke --if-present
+          npm run package:smoke
           npm run release:workflow-check
           npm run release:readiness
