@@ -20,6 +20,16 @@ test("finds tools inside nested command substitutions and complex pipelines", ()
   assert.equal(finding.network, true);
 });
 
+test("detects tools after quoted parentheses in command substitutions", () => {
+  const finding = classifyCommand({ ...base, command: 'echo $(printf \")\"; curl https://example.test)' });
+  assert.ok(finding.tools.includes("curl"));
+});
+
+test("detects tools after nested quoted substitution arguments", () => {
+  const finding = classifyCommand({ ...base, command: 'echo $(printf "%s" "$(printf \")\")"); curl https://example.test)' });
+  assert.ok(finding.tools.includes("curl"));
+});
+
 test("treats quoted separators as arguments rather than pipeline boundaries", () => {
   const finding = classifyCommand({ ...base, command: "echo 'text | curl'" });
   assert.deepEqual(finding.tools, ["echo"]);
