@@ -19,7 +19,7 @@ program
 program
   .command("scan")
   .argument("[root]", "project root to scan", ".")
-  .option("--format <format>", "output format: markdown or json", "markdown")
+  .option("--format <format>", "output format: markdown, json, or sarif", "markdown")
   .option("--out <path>", "write report to a file")
   .option("--config <path>", "config file path, relative to root")
   .option("--fail-on <risk>", "exit non-zero when this risk or higher is present (caution, dangerous, high)")
@@ -61,7 +61,7 @@ interface ScanCommandOptions {
 }
 
 function parseFormat(format: string): OutputFormat {
-  if (format === "json" || format === "markdown") {
+  if (format === "json" || format === "markdown" || format === "sarif") {
     return format;
   }
   throw new Error(`Unsupported format: ${format}`);
