@@ -28,6 +28,7 @@ scriptaudit scan . --out docs/SCRIPTS.md
 ```bash
 scriptaudit scan . --out docs/SCRIPTS.md
 scriptaudit scan examples/fixtures/risky --format json --fail-on dangerous
+scriptaudit scan . --format sarif --out results.sarif
 scriptaudit init --preset oss-cli
 ```
 
@@ -59,7 +60,7 @@ Markdown blocks labelled with other languages are deliberately ignored. Prose, c
 - `dangerous`: recursive or forced `rm` cleanup, deploy, publish, privilege/ownership/permission changes, or policy-blocked commands. Destructive cleanup, deploy, and publish evidence takes precedence when a compound command also runs tests, checks, builds, or smoke validation. An explicit matching config `rules` risk remains the final override.
 - `unknown`: commands without enough evidence to recommend confidently.
 
-Each report includes evidence, detected tools, side-effect hints, network hints, and a recommended verification sequence.
+Each report includes evidence, detected tools, side-effect hints, network hints, and a recommended verification sequence. Use `--format sarif` for deterministic SARIF 2.1.0 output suitable for code-scanning ingestion.
 
 ## Config
 
