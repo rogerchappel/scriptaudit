@@ -5,6 +5,7 @@ import path from "node:path";
 import { Command } from "commander";
 import { scanProject } from "./core/audit.js";
 import { initConfig } from "./init.js";
+import { loadConfig } from "./config.js";
 import { renderReport, type OutputFormat } from "./render/index.js";
 import type { RiskLevel } from "./types.js";
 
@@ -41,6 +42,19 @@ program
     if (failOn && shouldFail(report.summary, failOn)) {
       throw new Error(`Risk threshold met: ${options.failOn}`);
     }
+  });
+
+program
+  .command("config")
+  .description("Inspect local ScriptAudit configuration.")
+  .command("check")
+  .description("Validate the project's ScriptAudit configuration without scanning files.")
+  .argument("[root]", "project root", ".")
+  .option("--config <path>", "config file path, relative to root")
+  .action(async (rootArg: string, options: { config?: string }) => {
+    const root = path.resolve(process.cwd(), rootArg);
+    const config = await loadConfig(root, options.config);
+    process.stdout.write(`Configuration is valid (${config.knownSafe?.length ?? 0} known-safe patterns, ${config.blocked?.length ?? 0} blocked patterns, ${config.rules?.length ?? 0} rules).\\n`);
   });
 
 program

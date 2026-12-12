@@ -30,7 +30,10 @@ scriptaudit scan . --out docs/SCRIPTS.md
 scriptaudit scan examples/fixtures/risky --format json --fail-on dangerous
 scriptaudit scan . --format sarif --out results.sarif
 scriptaudit init --preset oss-cli
+scriptaudit config check .
 ```
+
+`config check [root]` validates the discovered ScriptAudit JSON configuration without scanning files. Use `--config <path>` to check a specific file relative to the root. Invalid configs exit non-zero with a path- and field-specific diagnostic; an absent default config is valid and uses empty settings.
 
 The scan root must exist and be a directory. Invalid roots fail with a nonzero exit and a path-specific diagnostic instead of producing an empty audit. An existing empty directory is valid and produces a successful report with zero commands.
 
