@@ -9,6 +9,33 @@ import { fileURLToPath } from "node:url";
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const cli = path.join(repo, "dist", "cli.js");
 
+test("config check validates the discovered config and prints a deterministic summary", () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), "scriptaudit-config-check-"));
+  writeFileSync(path.join(root, "scriptaudit.config.json"), JSON.stringify({ knownSafe: ["test"], blocked: ["deploy"], rules: [{ match: "build" }] }));
+  const result = spawnSync(process.execPath, [cli, "config", "check", root], { cwd: repo, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, "Configuration is valid (1 known-safe patterns, 1 blocked patterns, 1 rules).\\n");
+});
+
+test("config check reports invalid config and missing explicit paths", () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), "scriptaudit-config-invalid-"));
+  writeFileSync(path.join(root, "scriptaudit.config.json"), JSON.stringify({ blocked: "deploy" }));
+  const invalid = spawnSync(process.execPath, [cli, "config", "check", root], { cwd: repo, encoding: "utf8" });
+  assert.equal(invalid.status, 1);
+  assert.equal(invalid.stdout, "");
+  assert.match(invalid.stderr, /Invalid config .*blocked must be an array of strings/);
+  const missing = spawnSync(process.execPath, [cli, "config", "check", root, "--config", "absent.json"], { cwd: repo, encoding: "utf8" });
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /Config file not found: .*absent\.json/);
+});
+
+test("config check accepts absent optional config", () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), "scriptaudit-config-empty-"));
+  const result = spawnSync(process.execPath, [cli, "config", "check", root], { cwd: repo, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, "Configuration is valid (0 known-safe patterns, 0 blocked patterns, 0 rules).\\n");
+});
+
 test("CLI writes JSON reports", () => {
   const result = spawnSync(process.execPath, [cli, "scan", "examples/fixtures/clean", "--format", "json"], {
     cwd: repo,
