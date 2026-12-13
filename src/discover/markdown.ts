@@ -29,7 +29,7 @@ function extractCodeBlockCommands(relativeFile: string, text: string): CommandSo
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index];
     if (fenceMarker) {
-      const closingFence = /^ {0,3}(`{3,}|~{3,})\s*$/.exec(line);
+      const closingFence = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(line);
       if (closingFence && closingFence[1][0] === fenceMarker[0] && closingFence[1].length >= fenceMarker.length) {
         fenceMarker = "";
         language = "";
@@ -53,7 +53,7 @@ function extractCodeBlockCommands(relativeFile: string, text: string): CommandSo
     let command = line.trim().replace(/^\$\s*/, "");
     while (/\\$/.test(command) && index + 1 < lines.length) {
       const nextLine = lines[index + 1];
-      const closingFence = /^ {0,3}(`{3,}|~{3,})\s*$/.exec(nextLine);
+      const closingFence = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(nextLine);
       if (closingFence && closingFence[1][0] === fenceMarker[0] && closingFence[1].length >= fenceMarker.length) {
         break;
       }
