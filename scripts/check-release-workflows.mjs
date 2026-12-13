@@ -12,6 +12,11 @@ function assertVersionTagTrigger(workflow) {
     "release workflow must run only for version tags");
   assert.doesNotMatch(trigger, /^\s+(?:branches|pull_request|workflow_dispatch|schedule):/m,
     "release workflow must not declare non-version triggers");
+  assert.equal((trigger.match(/^  [a-z_]+:/gm) ?? []).length, 1,
+    "release workflow must declare only the version-tag push trigger");
+  const workflowPrefix = workflow.slice(0, workflow.indexOf("\non:") + 1);
+  assert.equal(workflowPrefix.trim(), "name: Release",
+    "release workflow must not declare triggers before its trigger block");
 }
 
 function assertTrustedPublishingNpm(workflow, name) {
