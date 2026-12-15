@@ -12,6 +12,7 @@ permissions:
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   RELEASEBOX_REF: v0.1.0
+  NPM_VERSION: 11.5.1
 
 jobs:
   release:
@@ -27,7 +28,8 @@ jobs:
           registry-url: https://registry.npmjs.org
       - name: Prepare trusted publishing npm
         run: |
-          npm install --global npm@11.5.1
+          npm install --global npm@$NPM_VERSION
+          test "$(npm --version)" = "$NPM_VERSION"
           npm --version
       - name: Install dependencies
         run: npm ci

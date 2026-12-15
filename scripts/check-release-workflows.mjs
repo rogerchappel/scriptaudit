@@ -25,8 +25,11 @@ function assertTrustedPublishingNpm(workflow, name) {
 
   assert.notEqual(prepareIndex, -1, `${name} must prepare npm for trusted publishing`);
   assert.ok(prepareIndex < installIndex, `${name} must prepare trusted publishing npm before dependency installation`);
-  assert.match(workflow, new RegExp(`npm install --global npm@${trustedPublishingNpmVersion.replaceAll(".", "\\.")}`), `${name} must pin npm ${trustedPublishingNpmVersion}`);
-  assert.match(workflow.slice(prepareIndex, installIndex), /npm --version/, `${name} must print the effective npm version`);
+  assert.match(workflow, new RegExp(`NPM_VERSION: ['"]?${trustedPublishingNpmVersion.replaceAll(".", "\\.")}['"]?`), `${name} must declare NPM_VERSION ${trustedPublishingNpmVersion}`);
+  const preparation = workflow.slice(prepareIndex, installIndex);
+  assert.match(preparation, /npm install --global npm@\$NPM_VERSION/, `${name} must install npm using NPM_VERSION`);
+  assert.match(preparation, /npm --version/, `${name} must print the effective npm version`);
+  assert.match(preparation, /test \"\$\(npm --version\)\" = \"\$NPM_VERSION\"/, `${name} must verify the installed npm version`);
 }
 
 function assertSinglePack(workflow, name) {
